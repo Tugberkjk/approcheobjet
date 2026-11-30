@@ -54,8 +54,7 @@ public abstract class GameCharacter extends Subject {
      * @param attackDuration durée d'un coup, en secondes
      * @param attackCooldown délai minimal entre le début de deux coups, en secondes
      */
-    protected GameCharacter(Team team, Position start, int maxHealth, int attackPower,
-                            double speed, double attackDuration, double attackCooldown) {
+    protected GameCharacter(Team team, Position start, int maxHealth, int attackPower, double speed, double attackDuration, double attackCooldown) {
         if (maxHealth <= 0 || attackPower < 0 || speed <= 0) {
             throw new IllegalArgumentException("Caractéristiques de personnage invalides");
         }

@@ -9,8 +9,8 @@ import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import java.awt.event.ActionEvent;
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -29,7 +29,7 @@ public final class KeyboardController {
     private final InputMap inputMap;
     private final ActionMap actionMap;
     /** Flèches actuellement enfoncées ; la plus récente est en dernier. */
-    private final Deque<Direction> pressedArrows = new ArrayDeque<>();
+    private final List<Direction> pressedArrows = new ArrayList<>();
 
     /**
      * @param game      la partie à piloter
@@ -76,13 +76,21 @@ public final class KeyboardController {
 
     private void arrowPressed(Direction direction) {
         if (!pressedArrows.contains(direction)) {
-            pressedArrows.addLast(direction);
+            pressedArrows.add(direction);
         }
-        game.setHeroDirection(pressedArrows.peekLast());
+        game.setHeroDirection(lastPressedArrow());
     }
 
     private void arrowReleased(Direction direction) {
         pressedArrows.remove(direction);
-        game.setHeroDirection(pressedArrows.peekLast());
+        game.setHeroDirection(lastPressedArrow());
+    }
+
+    /** @return la dernière flèche enfoncée, ou {@code null} si aucune ne l'est */
+    private Direction lastPressedArrow() {
+        if (pressedArrows.isEmpty()) {
+            return null;
+        }
+        return pressedArrows.get(pressedArrows.size() - 1);
     }
 }
