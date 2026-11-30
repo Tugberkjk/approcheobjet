@@ -8,7 +8,6 @@ import fr.ubordeaux.ao.dungeon.model.entity.Hero;
 import fr.ubordeaux.ao.dungeon.model.entity.Spider;
 import fr.ubordeaux.ao.dungeon.model.item.AttackBoost;
 import fr.ubordeaux.ao.dungeon.model.item.Chest;
-import fr.ubordeaux.ao.dungeon.model.item.DoubleBonus;
 import fr.ubordeaux.ao.dungeon.model.item.HealthBoost;
 import fr.ubordeaux.ao.dungeon.model.item.PowerUp;
 import fr.ubordeaux.ao.dungeon.model.maze.Maze;
@@ -56,8 +55,6 @@ public abstract class LevelFactory {
     private static final int SPIDER_ATTACK_PER_LEVEL = 9;
     private static final int HEALTH_BOOST = 30;
     private static final int ATTACK_BOOST = 10;
-    /** Un coffre sur quatre, en moyenne, contient un bonus doublé. */
-    private static final int DOUBLE_BONUS_ODDS = 4;
 
     private final Random random;
     private final MazeGenerator mazeGenerator;
@@ -136,11 +133,9 @@ public abstract class LevelFactory {
         return random;
     }
 
-    /** Un coffre contient, au hasard, des points de vie ou un bonus d'attaque, parfois doublé. */
+    /** Un coffre contient, au hasard, des points de vie ou un bonus d'attaque. */
     private PowerUp createPowerUp() {
-        PowerUp bonus = random.nextBoolean() ? new HealthBoost(HEALTH_BOOST) : new AttackBoost(ATTACK_BOOST);
-        boolean doubled = random.nextInt(DOUBLE_BONUS_ODDS) == 0;
-        return doubled ? new DoubleBonus(bonus) : bonus;
+        return random.nextBoolean() ? new HealthBoost(HEALTH_BOOST) : new AttackBoost(ATTACK_BOOST);
     }
 
     // ------------------------------------------------------------------
