@@ -2,13 +2,12 @@ package fr.ubordeaux.ao.dungeon.model.maze;
 
 import fr.ubordeaux.ao.dungeon.model.Position;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.Stack;
 
 /**
  * Génère des labyrinthes aléatoires.
@@ -40,7 +39,7 @@ public final class MazeGenerator {
      */
     public Maze generate(int width, int height) {
         Maze maze = new Maze(width, height);
-        Deque<Position> stack = new ArrayDeque<>();
+        Stack<Position> stack = new Stack<>();
         Set<Position> visited = new HashSet<>();
 
         visited.add(START);

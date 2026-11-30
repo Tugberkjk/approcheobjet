@@ -2,7 +2,9 @@ package fr.ubordeaux.ao.dungeon.model.level;
 
 import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Position;
+import fr.ubordeaux.ao.dungeon.model.ai.ChaseHeroMovement;
 import fr.ubordeaux.ao.dungeon.model.ai.MovementStrategy;
+import fr.ubordeaux.ao.dungeon.model.ai.RandomMovement;
 import fr.ubordeaux.ao.dungeon.model.entity.GameCharacter;
 import fr.ubordeaux.ao.dungeon.model.entity.Hero;
 import fr.ubordeaux.ao.dungeon.model.entity.Spider;
@@ -20,7 +22,7 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Fabrique de niveaux (pattern Factory Method).
+ * Fabrique simple de niveaux.
  *
  * <p>Toute la construction d'un niveau est centralisée ici : génération du
  * labyrinthe, création des monstres (de plus en plus forts), des coffres
@@ -28,16 +30,12 @@ import java.util.Set;
  * {@code new Spider(...)} ni {@code new Chest(...)} : pour régler la
  * difficulté, seule cette classe change.</p>
  *
- * <p>{@link #createSpiderMovement} est la méthode de fabrique : cette classe
- * sait construire un niveau, mais chaque sous-classe décide du déplacement
- * donné aux araignées.</p>
- *
  * <p>Pour ajouter un monstre, on écrit une sous-classe de {@link GameCharacter},
  * on déclare sa sorte dans {@code CharacterType} et son apparence dans la vue,
  * puis on le crée dans {@link #createMonster} : {@link Level} et le reste du
  * jeu ne changent pas.</p>
  */
-public abstract class LevelFactory {
+public final class LevelFactory {
 
     /** Nombre de niveaux d'une partie ; le dernier contient un seul coffre. */
     public static final int LEVEL_COUNT = 3;
@@ -53,13 +51,15 @@ public abstract class LevelFactory {
     private static final int SPIDER_HEALTH_PER_LEVEL = 20;
     private static final int SPIDER_BASE_ATTACK = 15;
     private static final int SPIDER_ATTACK_PER_LEVEL = 9;
+    /** Longueur de chemin à partir de laquelle une araignée chasseuse repère le héros. */
+    private static final int SPIDER_DETECTION_RANGE = 6;
     private static final int HEALTH_BOOST = 30;
     private static final int ATTACK_BOOST = 10;
 
     private final Random random;
     private final MazeGenerator mazeGenerator;
 
-    protected LevelFactory(Random random) {
+    public LevelFactory(Random random) {
         this.random = random;
         this.mazeGenerator = new MazeGenerator(random);
     }
@@ -71,7 +71,7 @@ public abstract class LevelFactory {
      * @param hero   le héros, qui garde ses bonus d'un niveau à l'autre
      * @return le nouveau niveau
      */
-    public final Level createLevel(int number, Hero hero) {
+    public Level createLevel(int number, Hero hero) {
         Maze maze = mazeGenerator.generate(MAZE_WIDTH, MAZE_HEIGHT);
         hero.placeAt(HERO_START);
         Exit exit = new Exit(new Position(MAZE_WIDTH - 1, MAZE_HEIGHT - 1), Direction.NORTH);
@@ -90,7 +90,7 @@ public abstract class LevelFactory {
     }
 
     /** @return vrai si {@code number} est le dernier niveau de la partie */
-    public final boolean isLastLevel(int number) {
+    public boolean isLastLevel(int number) {
         return number >= LEVEL_COUNT;
     }
 
@@ -121,16 +121,10 @@ public abstract class LevelFactory {
         return new Spider(cell, health, attackPower, createSpiderMovement(levelNumber));
     }
 
-    /**
-     * Méthode de fabrique : crée la façon de se déplacer d'une araignée.
-     *
-     * @param levelNumber numéro du niveau, de 1 à {@link #LEVEL_COUNT}
-     */
-    protected abstract MovementStrategy createSpiderMovement(int levelNumber);
-
-    /** @return le générateur aléatoire partagé, utile aux sous-classes */
-    protected final Random getRandom() {
-        return random;
+    /** Au premier niveau, les araignées errent au hasard ; ensuite, elles poursuivent le héros. */
+    private MovementStrategy createSpiderMovement(int levelNumber) {
+        MovementStrategy wander = new RandomMovement(random);
+        return levelNumber == 1 ? wander : new ChaseHeroMovement(SPIDER_DETECTION_RANGE, wander);
     }
 
     /** Un coffre contient, au hasard, des points de vie ou un bonus d'attaque. */

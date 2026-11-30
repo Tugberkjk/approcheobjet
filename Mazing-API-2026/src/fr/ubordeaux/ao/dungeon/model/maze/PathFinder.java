@@ -2,12 +2,11 @@ package fr.ubordeaux.ao.dungeon.model.maze;
 
 import fr.ubordeaux.ao.dungeon.model.Position;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 
 /**
  * Recherche de plus court chemin dans le graphe du labyrinthe.
@@ -50,7 +49,7 @@ public final class PathFinder {
      * @return pour chaque salle atteinte, la salle d'où l'on vient
      */
     private static Map<Position, Position> breadthFirstSearch(Maze maze, Position start, Position goal) {
-        Deque<Position> queue = new ArrayDeque<>();
+        Queue<Position> queue = new LinkedList<>();
         Map<Position, Position> cameFrom = new HashMap<>();
         queue.add(start);
         cameFrom.put(start, start);

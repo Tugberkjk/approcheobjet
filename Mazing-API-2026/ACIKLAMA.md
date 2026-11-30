@@ -11,7 +11,7 @@ Linklere tıklayınca VSCode ilgili dosyayı/satırı açar. En verimli okuma: b
 
 | Eklenen | Ne |
 |---|---|
-| `src/` | Oyunun bütün kodu: 37 Java dosyası (~2300 satır) |
+| `src/` | Oyunun bütün kodu: 43 Java dosyası (~2300 satır) |
 | `.vscode/settings.json`, `.vscode/launch.json` | VSCode'un projeyi tanıması ve ▶ Run düğmesi |
 | `run.sh`, `run.bat` | Terminalden derle + çalıştır (macOS/Linux, Windows) |
 | `TODO.md` | Kalan işler listesi |
@@ -29,17 +29,18 @@ fr.ubordeaux.ao.dungeon
 │   ├── Direction, Position, GameStatus
 │   ├── observer/            Subject, Observer                  ← Observer pattern
 │   ├── maze/                Maze (graf), MazeGenerator (DFS), PathFinder (BFS)
-│   ├── entity/              GameCharacter → Hero, Spider ; Team, CharacterState   ← Template Method
+│   ├── entity/              GameCharacter → Hero, Spider ; Team, CharacterState, CharacterType   ← Template Method
 │   ├── ai/                  MovementStrategy → RandomMovement, ChaseHeroMovement  ← Strategy
 │   ├── item/                Chest, PowerUp → HealthBoost, AttackBoost
-│   └── level/               Level, Exit, LevelFactory          ← Factory
+│   └── level/               Level, Exit, LevelFactory (fabrique simple)
 ├── view/                    MAZING İLE ÇİZİM — modeli sadece okur ve gözlemler
 │   ├── GameView             ana görünüm (sahne + alt bant)
 │   ├── CharacterView, ChestView, ExitView, Hud   (her biri bir model nesnesini gözlemler)
 │   └── CharacterLook, SceneElement, Orientations, SoundEffects   (yardımcılar)
 └── controller/              KULLANICI → MODEL
     ├── KeyboardController   tuşlar → Game'in metotları
-    ├── MouseController      sol tık → Game.heroAttack()
+    ├── MouseController      sol tık → AttackCommand
+    ├── command/             Command → Attack, Interact, Restart, Shield   ← Command
     └── loopAnimations/GameLoop   oyun döngüsü (konunun önerdiği paket adı)
 ```
 
@@ -74,11 +75,11 @@ Tuşlar ve fare bu döngüden **bağımsız** gelir: `KeyboardController` / `Mou
 
 **Ne işe yarar:** Programın başladığı yer. MVC'nin üç parçasını yaratır ve birbirine bağlar.
 
-- [`main`](src/fr/ubordeaux/ao/dungeon/Main.java#L23): `SwingUtilities.invokeLater(...)` — Swing kuralı: arayüz sadece Swing'in kendi thread'inde (EDT) değiştirilmeli. Mazing rehberi de bunu söylüyor.
-- [`launch`](src/fr/ubordeaux/ao/dungeon/Main.java#L28) sırası önemli:
+- [`main`](src/fr/ubordeaux/ao/dungeon/Main.java#L24): `SwingUtilities.invokeLater(...)` — Swing kuralı: arayüz sadece Swing'in kendi thread'inde (EDT) değiştirilmeli. Mazing rehberi de bunu söylüyor.
+- [`launch`](src/fr/ubordeaux/ao/dungeon/Main.java#L29) sırası önemli:
   1. `new Game(new LevelFactory(new Random()))` — model. Fabrika ve rastgele sayı üreteci **dışarıdan verilir** (testte sabit bir `Random(42)` verip hep aynı labirenti alabilirsin; bot testlerinde böyle yaptım).
   2. `new GameView(game)` — view, kendini `game`'e gözlemci olarak kaydeder.
-  3. `new KeyboardController(game, ...)` ve `new MouseController(game, ...)` — controller'lar, tuşları ve tıklamaları bağlar.
+  3. `new KeyboardController(game, ...)` ve `new MouseController(new AttackCommand(game), ...)` — controller'lar, tuşları ve tıklamaları bağlar.
   4. `new GameLoop(game, view)` — döngü.
   5. `game.start()` → model "değiştim" der → view 1. seviyeyi çizer. Sonra pencere açılır ve döngü başlar.
 
@@ -149,9 +150,9 @@ Konunun istediği gibi: **her kare bir oda (düğüm)**, iki komşu oda arasınd
 
 #### [MazeGenerator.java](src/fr/ubordeaux/ao/dungeon/model/maze/MazeGenerator.java) — **DFS** ile üretim
 
-[`generate`](src/fr/ubordeaux/ao/dungeon/model/maze/MazeGenerator.java#L41) algoritması (konudaki "parcours utilisant une lifo"):
+[`generate`](src/fr/ubordeaux/ao/dungeon/model/maze/MazeGenerator.java#L40) algoritması (konudaki "parcours utilisant une lifo"):
 1. (0,0)'dan başla, **yığına** (stack, LIFO) koy, "ziyaret edildi" olarak işaretle.
-2. Yığının tepesindeki odaya bak (`peek`). Ziyaret edilmemiş komşuları var mı ([`unvisitedNeighbours`](src/fr/ubordeaux/ao/dungeon/model/maze/MazeGenerator.java#L64))?
+2. Yığının tepesindeki odaya bak (`peek`). Ziyaret edilmemiş komşuları var mı ([`unvisitedNeighbours`](src/fr/ubordeaux/ao/dungeon/model/maze/MazeGenerator.java#L63))?
    - **Varsa:** rastgele birini seç, aralarındaki duvarı yık (`openPassage`), onu yığına koy → o yönde derinleşmeye devam.
    - **Yoksa:** çıkmaz sokak → yığından çıkar (`pop`) = bir adım geri dön.
 3. Yığın boşalınca bütün odalar ziyaret edilmiştir.
@@ -161,9 +162,9 @@ Konunun istediği gibi: **her kare bir oda (düğüm)**, iki komşu oda arasınd
 #### [PathFinder.java](src/fr/ubordeaux/ao/dungeon/model/maze/PathFinder.java) — **BFS** ile en kısa yol
 
 Konudaki "plus court chemin entre deux entités du jeu" + "fifo".
-- [`breadthFirstSearch`](src/fr/ubordeaux/ao/dungeon/model/maze/PathFinder.java#L52): başlangıçtan bir **kuyruk** (queue, FIFO) ile yayılır. `cameFrom` haritası iki iş görür: "bu odayı gördüm mü?" ve "bu odaya hangi odadan geldim?". Hedefe varınca durur.
+- [`breadthFirstSearch`](src/fr/ubordeaux/ao/dungeon/model/maze/PathFinder.java#L51): başlangıçtan bir **kuyruk** (queue, FIFO) ile yayılır. `cameFrom` haritası iki iş görür: "bu odayı gördüm mü?" ve "bu odaya hangi odadan geldim?". Hedefe varınca durur.
 - **Neden en kısa yol?** BFS odaları başlangıca uzaklık sırasıyla ziyaret eder (önce 1 adımdakiler, sonra 2 adımdakiler...). Bir odaya ilk ulaştığı an, en kısa yoldan ulaşmıştır.
-- [`shortestPath`](src/fr/ubordeaux/ao/dungeon/model/maze/PathFinder.java#L32): hedeften başlayıp `cameFrom` ile geriye yürür, her kareyi listenin **başına** ekler → yol doğru sırada çıkar. Hedef ulaşılamazsa ya da başlangıçla aynıysa boş liste.
+- [`shortestPath`](src/fr/ubordeaux/ao/dungeon/model/maze/PathFinder.java#L31): hedeften başlayıp `cameFrom` ile geriye yürür, her kareyi listenin **başına** ekler → yol doğru sırada çıkar. Hedef ulaşılamazsa ya da başlangıçla aynıysa boş liste.
 - `private` constructor: sadece `static` metotları olan bir yardımcı sınıf, nesnesi yaratılmaz.
 
 ### 2.7 Karakterler: `entity/`
@@ -183,7 +184,7 @@ Alanlar ([satır 26-46](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.j
 - **İki zamanlayıcının farkı:** `stateTimer` = şu anki eylem (vuruş ya da sersemleme) ne kadar daha sürecek; `cooldownTimer` = bir sonraki vuruşa kadar en az ne kadar beklenmeli.
 - `blockedHits`: kalkanın şimdiye kadar durdurduğu darbe sayısı. View bu sayı artınca kalkan sesini çalar (durum değişmediği için başka türlü fark edemezdi).
 
-**[`update`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L17) — Template Method pattern.** Her karede sıra hep aynı:
+**[`update`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L83) — Template Method pattern.** Her karede sıra hep aynı:
 1. `updateTimers` — süreler azalır; vuruş/sersemleme bittiyse IDLE'a (ya da yürüyordu ise WALKING'e) dön.
 2. `updateMovement` — süren adımı ilerlet.
 3. Hazırsa (`isReadyToAct`: yürümüyor, vurmuyor, sersem değil — kalkan kalkıkken de hazırdır, çünkü her karede "hâlâ kalkan istiyor mu?" diye bakması gerekir) → **`act(level)`** — soyut metot, alt sınıf yazar.
@@ -192,26 +193,26 @@ Alanlar ([satır 26-46](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.j
 `update` **`final`**: alt sınıflar bu sırayı bozamaz; sadece `act`'i doldururlar. Sıranın önemli bir sonucu: kahraman bir kareye vardığı karede (IDLE) aynı karede yeni adıma başlarsa (WALKING), ekran IDLE'ı hiç görmez → yürüme animasyonu takılmadan devam eder.
 
 **Hareket** (kareden kareye):
-- [`tryMove`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L141): önce o yöne döner. `level.canEnter` hayır derse (duvar/sandık/karakter) durur. Evet derse: `previousPosition = position`, **`position` hemen hedef kareye geçer** (kare "rezerve" edilir, başkası giremez), `moveProgress = 0`, durum WALKING.
-- [`updateMovement`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L120): `moveProgress += speed × dt` (en fazla 1). Kahraman: 3 kare/s × 1/24 s = her karede 0.125 → bir adım 8 karede. Varınca IDLE.
+- [`tryMove`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L143): önce o yöne döner. `level.canEnter` hayır derse (duvar/sandık/karakter) durur. Evet derse: `previousPosition = position`, **`position` hemen hedef kareye geçer** (kare "rezerve" edilir, başkası giremez), `moveProgress = 0`, durum WALKING.
+- [`updateMovement`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L122): `moveProgress += speed × dt` (en fazla 1). Kahraman: 3 kare/s × 1/24 s = her karede 0.125 → bir adım 8 karede. Varınca IDLE.
 - [`getPreciseX/Y`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L14): `önceki + (hedef − önceki) × moveProgress` → iki kare arasındaki ara konum; view çizimde bunu kullanır, hareket kayarak görünür.
 
 **Savaş:**
-- [`attack`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L160): bekleme süresi dolmadıysa `false`. Dolduysa: durum ATTACKING, iki zamanlayıcı kurulur, **önündeki** karakter (`level.characterInFront` — arada duvar varsa kimse yok sayılır) düşmansa ona `receiveHit(this)`. Önünde kimse yoksa kılıç boşa sallanır.
-- [`receiveHit(attacker)`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L156): darbeyi alan karakter karar verir. Kalkanı kalkıksa **ve** saldıran tam önündeyse ([`isShieldFacing`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L209): `position.next(facing)` = saldıranın karesi) darbe engellenir, `blockedHits++`. Değilse saldıranın gücü kadar `takeDamage`. Saldıran, kurbanın kalkanını bilmek zorunda değil — her nesne kendi kuralından sorumlu.
-- [`takeDamage`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L218) (artık `private`, sadece `receiveHit` çağırır): can düşer (0'ın altına inmez). 0 ise DEAD — yürürken öldüyse varış karesine sabitlenir (yoksa iki kare arasında asılı kalırdı). Değilse HURT: 0.4 s hiçbir şey yapamaz (vurulan örümcek sersemler → oyuncu için bir taktik).
-- [`raiseShield`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L180) / [`lowerShield`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L185): durumu BLOCKING yapar / BLOCKING ise IDLE'a döndürür.
-- [`restoreFullHealth`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L235): canı maksimuma doldurur (her yeni seviyede `Game` çağırır).
-- [`increaseMaxHealth`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L240) (maksimum can **ve** şu anki can aynı miktar artar), [`increaseAttackPower`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L246): sandık bonusları bunları çağırır.
-- [`placeAt`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L254): yeni seviyede kahramanı animasyonsuz başlangıca koyar.
+- [`attack`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L162): bekleme süresi dolmadıysa `false`. Dolduysa: durum ATTACKING, iki zamanlayıcı kurulur, **önündeki** karakter (`level.characterInFront` — arada duvar varsa kimse yok sayılır) düşmansa ona `receiveHit(this)`. Önünde kimse yoksa kılıç boşa sallanır.
+- [`receiveHit(attacker)`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L203): darbeyi alan karakter karar verir. Kalkanı kalkıksa **ve** saldıran tam önündeyse ([`isShieldFacing`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L211): `position.next(facing)` = saldıranın karesi) darbe engellenir, `blockedHits++`. Değilse saldıranın gücü kadar `takeDamage`. Saldıran, kurbanın kalkanını bilmek zorunda değil — her nesne kendi kuralından sorumlu.
+- [`takeDamage`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L220) (artık `private`, sadece `receiveHit` çağırır): can düşer (0'ın altına inmez). 0 ise DEAD — yürürken öldüyse varış karesine sabitlenir (yoksa iki kare arasında asılı kalırdı). Değilse HURT: 0.4 s hiçbir şey yapamaz (vurulan örümcek sersemler → oyuncu için bir taktik).
+- [`raiseShield`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L182) / [`lowerShield`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L187): durumu BLOCKING yapar / BLOCKING ise IDLE'a döndürür.
+- [`restoreFullHealth`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L237): canı maksimuma doldurur (her yeni seviyede `Game` çağırır).
+- [`increaseMaxHealth`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L242) (maksimum can **ve** şu anki can aynı miktar artar), [`increaseAttackPower`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L248): sandık bonusları bunları çağırır.
+- [`placeAt`](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.java#L256): yeni seviyede kahramanı animasyonsuz başlangıca koyar.
 
 `protected` metotlar (`tryMove`, `attack`, `turnTo`, `raiseShield`, `lowerShield`): sadece alt sınıflar kullanabilir — dışarıdan biri örümceği zorla yürütemez.
 
 #### [Hero.java](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java)
 
 - Sabitler: 100 can, 20 saldırı, 3 kare/s. Saldırı süresi 0.75 s = Mazing'in vuruş animasyonunun uzunluğu (18 kare ÷ 24). Bekleme 0.9 s > 0.75 s: iki vuruş arasında kısa bir IDLE olur → view animasyonu ve sesi her vuruşta baştan çalar.
-- [`setWantedDirection`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L36), [`requestAttack`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L41), [`setBlocking`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L46): controller'ın yazdığı **istekler**. Kahraman bunları kendisi, hazır olduğunda uygular.
-- [`act`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L12) — öncelik sırası:
+- [`setWantedDirection`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L41), [`requestAttack`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L46), [`setBlocking`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L51): controller'ın yazdığı **istekler**. Kahraman bunları kendisi, hazır olduğunda uygular.
+- [`act`](src/fr/ubordeaux/ao/dungeon/model/entity/Hero.java#L66) — öncelik sırası:
   1. **Kalkan** (B basılı): vuruş isteği silinir, ok tuşları sadece **döndürür** (yürütmez), `raiseShield()`. Böylece kalkan kalkıkken örümceğe dönülebilir.
   2. Kalkan istenmiyorsa `lowerShield()`, sonra **vuruş** isteği: bekleme süresi dolmadıysa yerinde bekler, istek kaybolmaz.
   3. Yoksa ok tuşu basılıysa o yöne `tryMove`.
@@ -220,7 +221,7 @@ Alanlar ([satır 26-46](src/fr/ubordeaux/ao/dungeon/model/entity/GameCharacter.j
 
 - Sabitler: hız 1.5 (kahramanın yarısı → kaçabilirsin), ısırma 0.35 s (animasyonu 8 kare), **iki ısırma arası 2.4 s**. Bu süre oyunun ritmini belirler: ısırıktan sonra oyuncu tepki verir (~0.5 s), bir kez vurur (0.75 s) ve kalkanı sonraki ısırıktan önce kaldırabilir. Testte 0.5 s tepki süresiyle kalkan ısırıktan ~0.55 s önce kalkıyor. Can ve saldırı gücü **dışarıdan** verilir (fabrika seviyeye göre seçer).
 - `movement` alanı: bir `MovementStrategy` — örümcek nasıl gezeceğini **bilmez**, buna sorar.
-- [`act`](src/fr/ubordeaux/ao/dungeon/model/entity/Spider.java#L39): kahraman hemen yanındaysa ve arada duvar yoksa ([`directionToAdjacentHero`](src/fr/ubordeaux/ao/dungeon/model/entity/Spider.java#L56)) → ona dön ve ısır. Değilse stratejisine sor → `tryMove`.
+- [`act`](src/fr/ubordeaux/ao/dungeon/model/entity/Spider.java#L44): kahraman hemen yanındaysa ve arada duvar yoksa ([`directionToAdjacentHero`](src/fr/ubordeaux/ao/dungeon/model/entity/Spider.java#L61)) → ona dön ve ısır. Değilse stratejisine sor → `tryMove`.
 
 ### 2.8 Hareket stratejileri: `ai/` — **Strategy pattern**
 
@@ -251,25 +252,27 @@ Hangi örümceğin hangi stratejiyi alacağına **fabrika** karar verir (1. sevi
 **Ne işe yarar:** Bir seviyenin bütün nesneleri (labirent, kahraman, örümcekler, sandıklar, kapı) + "bu kareye girilebilir mi, önümde kim var" gibi sorular.
 
 - Constructor **paket-özel** (public değil): seviyeyi sadece aynı paketteki `LevelFactory` yaratabilir. Listeler `List.copyOf` ile değiştirilemez kopyalanır.
-- [`update`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L44): kahraman, sonra örümcekler; seviye temizlendiyse kapıyı açar; sonra `notifyObservers()` (Hud).
-- [`isCleared`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L56): yaşayan örümcek 0 **ve** açık sandık sayısı = sandık sayısı. (Senaryo kuralımız.)
-- [`isHeroAtOpenExit`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L61): kapı açık ve kahraman önünde mi.
-- [`canEnter`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L69): duvar yok **ve** yaşayan karakter yok **ve** sandık yok.
-- [`characterAt`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L75): sadece **yaşayan** karakterler → ölü örümceğin üstünden geçilebilir.
-- [`characterInFront`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L101) / [`chestInFront`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L108): karakterin baktığı komşu kare, arada duvar yoksa. Saldırı ve sandık açma bunları kullanır → duvarın arkasındakine vuramazsın.
-- `countAliveSpiders`, `countOpenedChests`: hem `isCleared` hem alt bant kullanır.
+- [`update`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L43): kahraman, sonra örümcekler; seviye temizlendiyse kapıyı açar; sonra `notifyObservers()` (Hud).
+- [`isCleared`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L55): yaşayan örümcek 0 **ve** açık sandık sayısı = sandık sayısı. (Senaryo kuralımız.)
+- [`isHeroAtOpenExit`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L60): kapı açık ve kahraman önünde mi.
+- [`canEnter`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L68): duvar yok **ve** yaşayan karakter yok **ve** sandık yok.
+- [`characterAt`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L74): sadece **yaşayan** karakterler → ölü örümceğin üstünden geçilebilir.
+- [`characterInFront`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L100) / [`chestInFront`](src/fr/ubordeaux/ao/dungeon/model/level/Level.java#L107): karakterin baktığı komşu kare, arada duvar yoksa. Saldırı ve sandık açma bunları kullanır → duvarın arkasındakine vuramazsın.
+- `monsters` bir `List<GameCharacter>`: `Level` örümceği **tanımaz**, herhangi bir canavarla çalışır.
+- `countAliveMonsters`, `countOpenedChests`: hem `isCleared` hem alt bant kullanır.
 
-#### [LevelFactory.java](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java) — **Factory pattern**
+#### [LevelFactory.java](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java) — **fabrique simple** (GoF pattern'i olarak sayılmaz)
 
 **Problem:** Bir seviye kurmak çok adım ister (labirent, örümcek sayısı/gücü/stratejisi, sandıklar/bonuslar, yerleşim) ve zorluk seviyeyle değişir. Bu bilgi oyunun her yerine dağılırsa zorluğu ayarlamak ya da yeni bir canavar eklemek her yere dokunmayı gerektirir.
 
 **Çözüm:** Oyunda `new Spider(...)`, `new Chest(...)`, `new Level(...)` **sadece bu sınıfta** yazılı. `Game` sadece `createLevel(n, hero)` der.
 
-- Sabitler (başta): 3 seviye, 8×8 labirent, başlangıç (0,0), örümcek can/saldırı tabanı ve seviye başına artışı, algılama mesafesi 6, bonus miktarları. Zorluk ayarı = sadece bu sayılar.
-- [`createLevel`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L69): labirent üret → kahramanı (0,0)'a koy → kapı (7,7) → **önce sandıklar** (çıkmaz sokaklara) → sonra örümcekler (başlangıçtan en az 4 kare uzağa) → `new Level(...)`.
-- Zorluk: [`spiderCount`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L81) (2, 3, 4), [`chestCount`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L77) (2, 2, son seviyede 1), [`createSpider`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L107) (can 50/70/90, ısırma 15/24/33 — her seviyede can dolduğu için ısırıklar güçlü; kalkan kullanmayan test botu oyunların ~%60'ını kazanıyor, yani kalkan 3. seviyede gerçekten işe yarıyor), [`createSpiderMovement`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L115) (1. seviye rastgele, sonra kovalama), [`createPowerUp`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L121) (yarı yarıya can ya da saldırı).
-- [`takeFreeCell`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L145): uygun kareleri listeler, rastgele seçer, "dolu" işaretler. **Çıkmaz sokak** = graftaki komşu sayısı 1 olan oda (ağacın yaprağı).
-- **Sandıklar neden çıkmaz sokakta?** Sandık geçişi kapatır. Mükemmel labirentte iki oda arasında tek yol var; sandık bir koridora konursa labirentin bir kısmı (belki kapı) erişilemez olurdu. Çıkmaz sokak hiçbir yolun *üzerinde* değil → güvenli. Çıkmaz sokak kalmazsa ([`takeChestCell`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L130)) herhangi bir boş kareye konur.
+- Sabitler (başta): 3 seviye, 8×8 labirent, başlangıç (0,0), örümcek can/saldırı tabanı ve seviye başına artışı, bonus miktarları. Zorluk ayarı = sadece bu sayılar.
+- [`createLevel`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L74): labirent üret → kahramanı (0,0)'a koy → kapı (7,7) → **önce sandıklar** (çıkmaz sokaklara) → sonra örümcekler (başlangıçtan en az 4 kare uzağa) → `new Level(...)`.
+- Zorluk: [`monsterCount`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L102) (2, 3, 4), [`chestCount`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L107) (2, 2, son seviyede 1), [`createSpider`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L117) (can 50/70/90, ısırma 15/24/33 — her seviyede can dolduğu için ısırıklar güçlü; kalkan kullanmayan test botu oyunların ~%60'ını kazanıyor, yani kalkan 3. seviyede gerçekten işe yarıyor), [`createPowerUp`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L131) (yarı yarıya can ya da saldırı).
+- [`createSpiderMovement`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L125): 1. seviyede rastgele, sonra 6 kareden yakınsa kovalama.
+- [`takeFreeCell`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L155): uygun kareleri listeler, rastgele seçer, "dolu" işaretler. **Çıkmaz sokak** = graftaki komşu sayısı 1 olan oda (ağacın yaprağı).
+- **Sandıklar neden çıkmaz sokakta?** Sandık geçişi kapatır. Mükemmel labirentte iki oda arasında tek yol var; sandık bir koridora konursa labirentin bir kısmı (belki kapı) erişilemez olurdu. Çıkmaz sokak hiçbir yolun *üzerinde* değil → güvenli. Çıkmaz sokak kalmazsa ([`takeChestCell`](src/fr/ubordeaux/ao/dungeon/model/level/LevelFactory.java#L140)) herhangi bir boş kareye konur.
 
 ---
 
@@ -285,8 +288,8 @@ Bu paket **Mazing'i kullanan tek yer**. Modeli okur, gözlemler; asla değiştir
 - [`nextFrame`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L87): `scene.animationTick()` + `scene.repaint()` = Mazing'in **manuel** modu. Döngü bizde olduğu için `scene.startAnimation()` kullanılmıyor (rehber ikisini karıştırmamayı söylüyor).
 - [`update`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L93): seviye değiştiyse sahneyi yeniden kur; bandı yenile.
 - [`showLevel`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L100): eski görünümleri gözlemcilikten çıkar (`dispose`, yoksa eski seviyenin nesneleri hâlâ onları çağırırdı), sahneyi temizle, sonra: zemin → duvarlar → kapı → sandıklar → kahraman → örümcekler. Her model nesnesi kendi view nesnesini alır.
-- [`addWalls`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L141): geçidi olmayan her kare kenarına Mazing duvarı (`OccludingEntity`). İki kare arasındaki duvar bir kez çizilsin diye sadece NORTH/EAST kenarlardan (ve dış kenarlardan) çizilir ([`hasWallToDraw`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L152)). Kapının olduğu kenara duvar konmaz.
-- [`wallSprite`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L163): sadece arkadaki dış duvarlar yüksek, diğerleri **alçak** — yüksek duvarlar karakterleri saklıyordu (görsel testte gördük).
+- [`addWalls`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L145): geçidi olmayan her kare kenarına Mazing duvarı (`OccludingEntity`). İki kare arasındaki duvar bir kez çizilsin diye sadece NORTH/EAST kenarlardan (ve dış kenarlardan) çizilir ([`hasWallToDraw`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L156)). Kapının olduğu kenara duvar konmaz.
+- [`wallSprite`](src/fr/ubordeaux/ao/dungeon/view/GameView.java#L167): sadece arkadaki dış duvarlar yüksek, diğerleri **alçak** — yüksek duvarlar karakterleri saklıyordu (görsel testte gördük).
 
 ### 3.2 [CharacterView.java](src/fr/ubordeaux/ao/dungeon/view/CharacterView.java) (Observer ← bir `GameCharacter`)
 
@@ -321,16 +324,18 @@ Alt bant: seviye, can, saldırı, kalan örümcek, açık sandık, son mesaj, tu
 
 ### 4.1 [KeyboardController.java](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java)
 
-- Swing **Key Bindings** (`InputMap` + `ActionMap`) kullanır, `KeyListener` değil: `WHEN_IN_FOCUSED_WINDOW` sayesinde pencerenin hangi parçasına tıklanmış olursa olsun tuşlar çalışır.
-- Ok tuşları için **basma ve bırakma** ayrı ayrı dinlenir ([`arrowPressed`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L77), [`arrowReleased`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L84)). `pressedArrows` basılı okları tutar, en son basılan geçerli: ↑ basılıyken → basıp bırakırsan yine ↑'ye devam eder.
+- Swing'in `registerKeyboardAction` metodunu kullanır, `KeyListener` değil: `WHEN_IN_FOCUSED_WINDOW` sayesinde pencerenin hangi parçasına tıklanmış olursa olsun tuşlar çalışır.
+- Ok tuşları için **basma ve bırakma** ayrı ayrı dinlenir ([`arrowPressed`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L70), [`arrowReleased`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L77)). `pressedArrows` basılı okları tutar, en son basılan geçerli: ↑ basılıyken → basıp bırakırsan yine ↑'ye devam eder.
+- **Command:** her istek bir [Command](src/fr/ubordeaux/ao/dungeon/controller/command/Command.java) nesnesi. `AttackCommand`, `InteractCommand`, `RestartCommand` ve `ShieldCommand` (kalkan kalkık mı bilgisini taşır) `implements Command`; oklar lambda (`() -> arrowPressed(direction)`). `bind` komutu tuşa bağlar, basılınca `execute()` çağrılır.
 - Space → `heroAttack`, E → `heroInteract`, R → `restart`.
-- B **basılı tutulan** bir tuş ([`bindHeldKey`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L58)): basınca `game.setHeroBlocking(true)`, bırakınca `false`.
+- B **basılı tutulan** bir tuş ([`bindHeldKey`](src/fr/ubordeaux/ao/dungeon/controller/KeyboardController.java#L55)): basınca `new ShieldCommand(game, true)`, bırakınca `new ShieldCommand(game, false)` çalışır.
 - Sadece `Game`'in metotlarını çağırır; kahramanı ya da seviyeyi doğrudan değiştirmez.
-- `java.awt.event.ActionEvent` import'u: Swing'in `AbstractAction` API'si bu tipi zorunlu kılıyor.
+- `java.awt` import'u **yok**: `registerKeyboardAction` bir `ActionListener` ister, onun tek metodu olduğu için lambda yazılır (`event -> command.run()`).
 
 ### 4.2 [MouseController.java](src/fr/ubordeaux/ao/dungeon/controller/MouseController.java)
 
-Sahneye bir `MouseAdapter` ekler: **sol tık** → `game.heroAttack()` (`SwingUtilities.isLeftMouseButton`). Kahraman baktığı yöne vurur; tıklanan yer önemli değil. Mazing'in sahne paneli fareyi kendisi dinlemiyor (kontrol ettim), yani tıklamalar doğrudan bize geliyor.
+Sahneye bir `MouseAdapter` ekler: **sol tık** → dışarıdan verilen `Command` (bizde `AttackCommand`) (`SwingUtilities.isLeftMouseButton`). Kahraman baktığı yöne vurur; tıklanan yer önemli değil. Mazing'in sahne paneli fareyi kendisi dinlemiyor (kontrol ettim), yani tıklamalar doğrudan bize geliyor.
+`java.awt.event` sadece burada import edilir: fare olayları Swing'de `MouseEvent` türünde gelir, lambda ile kaçınılamaz (`MouseListener`'ın 5 metodu var). Konu metni fare kullanımını, hocanın rehberi de `java.awt`'tan `BorderLayout`'u kendisi gösteriyor.
 Klavyeden ayrı bir sınıf: her controller tek bir girdi kaynağından sorumlu. Yeni bir girdi (ör. oyun kolu) = yeni bir controller, modele dokunmadan.
 
 ### 4.3 [loopAnimations/GameLoop.java](src/fr/ubordeaux/ao/dungeon/controller/loopAnimations/GameLoop.java)
@@ -357,10 +362,10 @@ Konunun istediği "boucle d'animation" yönetimi, konunun önerdiği paket adıy
 | **MVC** | mimari | `model/`, `view/`, `controller/` | Oyun mantığı görüntüden ve girdiden bağımsız; model Mazing'i tanımıyor |
 | **Observer** | davranış | `Subject`/`Observer`; `Game`, `Level`, `GameCharacter`, `Chest`, `Exit` → `*View`, `Hud` | Model değişince view kendiliğinden güncellenir, model view'a bağımlı olmadan |
 | **Strategy** | davranış | `MovementStrategy` → `RandomMovement`, `ChaseHeroMovement`; `Spider` kullanır | Hareket davranışı değiştirilebilir/eklenebilir, `Spider` değişmeden |
-| **Factory** | yaratım | `LevelFactory` | Seviye kurulumu ve zorluk tek yerde; yeni canavar/bonus = tek sınıf değişir |
-| *Template Method* (yedek) | davranış | `GameCharacter.update` (final) → `act` (soyut) | Güncelleme sırası sabit, alt sınıflar sadece kararı yazar |
+| **Template Method** | davranış | `GameCharacter.update` (final) → `act` (soyut) | Güncelleme sırası sabit, alt sınıflar sadece kararı yazar |
+| **Command** | davranış | `controller/command/`: `Command` → `AttackCommand`, `InteractCommand`, `RestartCommand`, `ShieldCommand` | Girdi ile yapılacak iş birbirinden ayrı; Espace ve sol tık aynı `AttackCommand` türünü kullanır |
 
-Konu "MVC dışında en az 3, Observer sayılmaz" diyor → Strategy + Factory + Template Method = 3. (Hoca 2'yi kabul ediyor dediysen bile üçüncüsü hazır.)
+Konu "MVC dışında en az 3, Observer sayılmaz" diyor → Strategy + Template Method + Command = **3** (Command dersteki listede). `LevelFactory` ek olarak "fabrique simple" diye anlatılır, sayılmaz.
 
 ---
 
@@ -378,7 +383,7 @@ Konu "MVC dışında en az 3, Observer sayılmaz" diyor → Strategy + Factory +
 **Muhtemel sorular:**
 - *Pourquoi le modèle ne dépend pas de Mazing ?* → « Pour pouvoir changer l'affichage sans toucher à la logique du jeu. »
 - *Comment ajouter un nouveau bonus ?* → « Une classe qui implémente `PowerUp`, plus une ligne dans `LevelFactory`. Rien d'autre ne change. »
-- *Comment ajouter un nouveau monstre ?* → « Une sous-classe de `GameCharacter` qui définit `act()`, créée dans `LevelFactory`, et un `CharacterLook` dans la vue. »
+- *Comment ajouter un nouveau monstre ?* → « Une sous-classe de `GameCharacter` qui définit `act()` et `getType()`, une valeur dans `CharacterType`, une apparence dans `CharacterLook` et une ligne dans `LevelFactory.createMonster`. `Level`, `GameView`, `Game` et les contrôleurs ne changent pas, et le compilateur signale l'apparence oubliée. »
 - *Pourquoi les coffres sont dans des culs-de-sac ?* → « Un coffre bloque sa case ; dans un labyrinthe parfait, un cul-de-sac n'est sur le chemin de personne. »
 - *Pourquoi `update()` est `final` ?* → « C'est le patron (Template Method) : les sous-classes ne peuvent pas changer l'ordre des étapes, seulement `act()`. »
 - *Comment avez-vous ajouté le bouclier ?* (genişletilebilirliği göstermek için en iyi örnek) → « Un nouvel état `BLOCKING` dans le modèle, la règle du blocage dans `receiveHit`, la décision dans `Hero.act()`, une touche dans le contrôleur et une animation dans `CharacterLook`. Chaque couche du MVC a reçu sa petite partie, sans rien casser du reste. »
