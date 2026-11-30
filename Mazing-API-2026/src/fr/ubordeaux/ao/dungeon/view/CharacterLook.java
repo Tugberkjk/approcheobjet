@@ -1,6 +1,7 @@
 package fr.ubordeaux.ao.dungeon.view;
 
 import fr.ubordeaux.ao.dungeon.model.entity.CharacterState;
+import fr.ubordeaux.ao.dungeon.model.entity.CharacterType;
 import fr.ubordeaux.ao.mazing.view.sprite.AnimatedOrientedSprite;
 import fr.ubordeaux.ao.mazing.view.sprite.AnimatedSprites;
 
@@ -15,7 +16,7 @@ record CharacterLook(AnimatedOrientedSprite idle,
                      AnimatedOrientedSprite hurt,
                      AnimatedOrientedSprite death) {
 
-    static final CharacterLook HERO = new CharacterLook(
+    private static final CharacterLook HERO = new CharacterLook(
             AnimatedSprites.CRUSADER_IDLE,
             AnimatedSprites.CRUSADER_WALK,
             AnimatedSprites.CRUSADER_ATTACK,
@@ -27,13 +28,21 @@ record CharacterLook(AnimatedOrientedSprite idle,
      * Mazing n'a pas d'animation d'attente, de bouclier ni de blessure pour
      * l'araignée : on réutilise la marche.
      */
-    static final CharacterLook SPIDER = new CharacterLook(
+    private static final CharacterLook SPIDER = new CharacterLook(
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_ATTACK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_DEATH);
+
+    /** @return l'apparence correspondant à la sorte de personnage donnée */
+    static CharacterLook of(CharacterType type) {
+        return switch (type) {
+            case HERO -> HERO;
+            case SPIDER -> SPIDER;
+        };
+    }
 
     /** @return l'animation correspondant à l'état donné */
     AnimatedOrientedSprite spriteFor(CharacterState state) {

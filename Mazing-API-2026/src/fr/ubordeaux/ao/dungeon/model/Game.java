@@ -126,7 +126,7 @@ public final class Game extends Subject {
     private void loadLevel(int number) {
         hero.restoreFullHealth(); // chaque niveau commence avec tous les points de vie
         level = levelFactory.createLevel(number, hero);
-        showMessage("Level " + number + ": kill the spiders and open the chests");
+        showMessage("Level " + number + ": kill the monsters and open the chests");
     }
 
     private void finish(GameStatus result, String text) {

@@ -36,6 +36,11 @@ public final class Spider extends GameCharacter {
     }
 
     @Override
+    public CharacterType getType() {
+        return CharacterType.SPIDER;
+    }
+
+    @Override
     protected void act(Level level) {
         Direction towardsHero = directionToAdjacentHero(level);
         if (towardsHero != null) {

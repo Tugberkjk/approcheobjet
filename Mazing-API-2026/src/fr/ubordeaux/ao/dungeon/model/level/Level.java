@@ -4,7 +4,6 @@ import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Position;
 import fr.ubordeaux.ao.dungeon.model.entity.GameCharacter;
 import fr.ubordeaux.ao.dungeon.model.entity.Hero;
-import fr.ubordeaux.ao.dungeon.model.entity.Spider;
 import fr.ubordeaux.ao.dungeon.model.item.Chest;
 import fr.ubordeaux.ao.dungeon.model.maze.Maze;
 import fr.ubordeaux.ao.dungeon.model.observer.Subject;
@@ -12,8 +11,8 @@ import fr.ubordeaux.ao.dungeon.model.observer.Subject;
 import java.util.List;
 
 /**
- * Un niveau : un labyrinthe, le héros, des araignées, des coffres et une
- * porte de sortie. La porte s'ouvre quand toutes les araignées sont mortes
+ * Un niveau : un labyrinthe, le héros, des monstres, des coffres et une
+ * porte de sortie. La porte s'ouvre quand tous les monstres sont morts
  * et tous les coffres ouverts.
  *
  * <p>Les niveaux sont créés uniquement par {@link LevelFactory}.</p>
@@ -23,15 +22,15 @@ public final class Level extends Subject {
     private final int number;
     private final Maze maze;
     private final Hero hero;
-    private final List<Spider> spiders;
+    private final List<GameCharacter> monsters;
     private final List<Chest> chests;
     private final Exit exit;
 
-    Level(int number, Maze maze, Hero hero, List<Spider> spiders, List<Chest> chests, Exit exit) {
+    Level(int number, Maze maze, Hero hero, List<GameCharacter> monsters, List<Chest> chests, Exit exit) {
         this.number = number;
         this.maze = maze;
         this.hero = hero;
-        this.spiders = List.copyOf(spiders);
+        this.monsters = List.copyOf(monsters);
         this.chests = List.copyOf(chests);
         this.exit = exit;
     }
@@ -43,8 +42,8 @@ public final class Level extends Subject {
      */
     public void update(double dt) {
         hero.update(dt, this);
-        for (Spider spider : spiders) {
-            spider.update(dt, this);
+        for (GameCharacter monster : monsters) {
+            monster.update(dt, this);
         }
         if (!exit.isOpen() && isCleared()) {
             exit.open();
@@ -52,9 +51,9 @@ public final class Level extends Subject {
         notifyObservers();
     }
 
-    /** @return vrai quand toutes les araignées sont mortes et tous les coffres ouverts */
+    /** @return vrai quand tous les monstres sont morts et tous les coffres ouverts */
     public boolean isCleared() {
-        return countAliveSpiders() == 0 && countOpenedChests() == chests.size();
+        return countAliveMonsters() == 0 && countOpenedChests() == chests.size();
     }
 
     /** @return vrai si le héros se trouve devant la porte et qu'elle est ouverte */
@@ -76,9 +75,9 @@ public final class Level extends Subject {
         if (hero.isAlive() && hero.getPosition().equals(cell)) {
             return hero;
         }
-        for (Spider spider : spiders) {
-            if (spider.isAlive() && spider.getPosition().equals(cell)) {
-                return spider;
+        for (GameCharacter monster : monsters) {
+            if (monster.isAlive() && monster.getPosition().equals(cell)) {
+                return monster;
             }
         }
         return null;
@@ -111,11 +110,11 @@ public final class Level extends Subject {
         return maze.canMove(from, facing) ? chestAt(from.next(facing)) : null;
     }
 
-    /** @return le nombre d'araignées encore en vie */
-    public int countAliveSpiders() {
+    /** @return le nombre de monstres encore en vie */
+    public int countAliveMonsters() {
         int count = 0;
-        for (Spider spider : spiders) {
-            if (spider.isAlive()) {
+        for (GameCharacter monster : monsters) {
+            if (monster.isAlive()) {
                 count++;
             }
         }
@@ -145,8 +144,8 @@ public final class Level extends Subject {
         return hero;
     }
 
-    public List<Spider> getSpiders() {
-        return spiders;
+    public List<GameCharacter> getMonsters() {
+        return monsters;
     }
 
     public List<Chest> getChests() {

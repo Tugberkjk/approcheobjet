@@ -28,6 +28,11 @@ public final class Hero extends GameCharacter {
         super(Team.HEROES, start, MAX_HEALTH, ATTACK_POWER, SPEED, ATTACK_DURATION, ATTACK_COOLDOWN);
     }
 
+    @Override
+    public CharacterType getType() {
+        return CharacterType.HERO;
+    }
+
     /**
      * Enregistre la direction demandée par le joueur.
      *

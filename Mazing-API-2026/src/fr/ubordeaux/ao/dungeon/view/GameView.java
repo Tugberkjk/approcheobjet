@@ -3,7 +3,7 @@ package fr.ubordeaux.ao.dungeon.view;
 import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Game;
 import fr.ubordeaux.ao.dungeon.model.Position;
-import fr.ubordeaux.ao.dungeon.model.entity.Spider;
+import fr.ubordeaux.ao.dungeon.model.entity.GameCharacter;
 import fr.ubordeaux.ao.dungeon.model.item.Chest;
 import fr.ubordeaux.ao.dungeon.model.level.Exit;
 import fr.ubordeaux.ao.dungeon.model.level.Level;
@@ -113,13 +113,17 @@ public final class GameView implements Observer {
         for (Chest chest : level.getChests()) {
             addElement(new ChestView(chest));
         }
-        addElement(new CharacterView(level.getHero(), CharacterLook.HERO, heroSounds));
-        for (Spider spider : level.getSpiders()) {
-            addElement(new CharacterView(spider, CharacterLook.SPIDER, SoundEffects.silent()));
+        addCharacter(level.getHero(), heroSounds);
+        for (GameCharacter monster : level.getMonsters()) {
+            addCharacter(monster, SoundEffects.silent());
         }
 
         level.addObserver(hud);
         shownLevel = level;
+    }
+
+    private void addCharacter(GameCharacter character, SoundEffects sounds) {
+        addElement(new CharacterView(character, CharacterLook.of(character.getType()), sounds));
     }
 
     private void addElement(SceneElement element) {

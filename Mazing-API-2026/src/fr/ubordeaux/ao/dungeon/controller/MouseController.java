@@ -1,6 +1,6 @@
 package fr.ubordeaux.ao.dungeon.controller;
 
-import fr.ubordeaux.ao.dungeon.model.Game;
+import fr.ubordeaux.ao.dungeon.controller.command.Command;
 
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
@@ -8,19 +8,19 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 /**
- * Transmet les clics de souris au modèle : un clic gauche sur la scène fait
- * frapper le héros dans la direction où il regarde.
+ * Associe la souris aux commandes du joueur : un clic gauche sur la scène
+ * exécute la commande reçue.
  */
 public final class MouseController {
 
-    private final Game game;
+    private final Command leftClickCommand;
 
     /**
-     * @param game      la partie à piloter
-     * @param component le composant de la vue qui reçoit les clics
+     * @param leftClickCommand la commande à exécuter à chaque clic gauche
+     * @param component        le composant de la vue qui reçoit les clics
      */
-    public MouseController(Game game, JComponent component) {
-        this.game = game;
+    public MouseController(Command leftClickCommand, JComponent component) {
+        this.leftClickCommand = leftClickCommand;
         component.addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent event) {
@@ -31,7 +31,7 @@ public final class MouseController {
 
     private void onMousePressed(MouseEvent event) {
         if (SwingUtilities.isLeftMouseButton(event)) {
-            game.heroAttack();
+            leftClickCommand.execute();
         }
     }
 }

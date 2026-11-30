@@ -98,6 +98,9 @@ public abstract class GameCharacter extends Subject {
      */
     protected abstract void act(Level level);
 
+    /** @return la sorte de personnage (la vue s'en sert pour choisir son apparence) */
+    public abstract CharacterType getType();
+
     private boolean isReadyToAct() {
         return !isMoving()
                 && (state == CharacterState.IDLE

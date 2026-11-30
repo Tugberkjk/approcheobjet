@@ -47,10 +47,10 @@ final class Hud implements Observer {
         Hero hero = game.getHero();
         stats.setText(String.format(
                 "<html><b>Level %d/%d</b> &nbsp; HP %d/%d &nbsp; Attack %d"
-                        + " &nbsp; Spiders left %d &nbsp; Chests opened %d/%d</html>",
+                        + " &nbsp; Monsters left %d &nbsp; Chests opened %d/%d</html>",
                 level.getNumber(), game.getLevelCount(),
                 hero.getHealth(), hero.getMaxHealth(), hero.getAttackPower(),
-                level.countAliveSpiders(), level.countOpenedChests(), level.getChests().size()));
+                level.countAliveMonsters(), level.countOpenedChests(), level.getChests().size()));
         message.setText(game.getMessage());
     }
 }

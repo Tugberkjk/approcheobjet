@@ -1,17 +1,17 @@
 package fr.ubordeaux.ao.dungeon.controller;
 
+import fr.ubordeaux.ao.dungeon.controller.command.AttackCommand;
+import fr.ubordeaux.ao.dungeon.controller.command.Command;
+import fr.ubordeaux.ao.dungeon.controller.command.InteractCommand;
+import fr.ubordeaux.ao.dungeon.controller.command.RestartCommand;
+import fr.ubordeaux.ao.dungeon.controller.command.ShieldCommand;
 import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Game;
 
-import javax.swing.AbstractAction;
-import javax.swing.ActionMap;
-import javax.swing.InputMap;
 import javax.swing.JComponent;
 import javax.swing.KeyStroke;
-import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Transmet les touches du clavier au modèle.
@@ -26,8 +26,7 @@ import java.util.function.Consumer;
 public final class KeyboardController {
 
     private final Game game;
-    private final InputMap inputMap;
-    private final ActionMap actionMap;
+    private final JComponent component;
     /** Flèches actuellement enfoncées ; la plus récente est en dernier. */
     private final List<Direction> pressedArrows = new ArrayList<>();
 
@@ -37,41 +36,35 @@ public final class KeyboardController {
      */
     public KeyboardController(Game game, JComponent component) {
         this.game = game;
-        this.inputMap = component.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-        this.actionMap = component.getActionMap();
+        this.component = component;
         bindArrow("UP", Direction.NORTH);
         bindArrow("RIGHT", Direction.EAST);
         bindArrow("DOWN", Direction.SOUTH);
         bindArrow("LEFT", Direction.WEST);
-        bindKey("SPACE", game::heroAttack);
-        bindHeldKey("B", game::setHeroBlocking);
-        bindKey("E", game::heroInteract);
-        bindKey("R", game::restart);
+        bindKey("SPACE", new AttackCommand(game));
+        bindHeldKey("B", new ShieldCommand(game, true), new ShieldCommand(game, false));
+        bindKey("E", new InteractCommand(game));
+        bindKey("R", new RestartCommand(game));
     }
 
     private void bindArrow(String key, Direction direction) {
-        bind("pressed " + key, () -> arrowPressed(direction));
-        bind("released " + key, () -> arrowReleased(direction));
+        bindHeldKey(key, () -> arrowPressed(direction), () -> arrowReleased(direction));
     }
 
-    /** Touche à maintenir : la commande reçoit vrai à l'appui et faux au relâchement. */
-    private void bindHeldKey(String key, Consumer<Boolean> command) {
-        bind("pressed " + key, () -> command.accept(true));
-        bind("released " + key, () -> command.accept(false));
+    /** Touche à maintenir : une commande à l'appui, une autre au relâchement. */
+    private void bindHeldKey(String key, Command onPress, Command onRelease) {
+        bind("pressed " + key, onPress);
+        bind("released " + key, onRelease);
     }
 
-    private void bindKey(String key, Runnable command) {
+    private void bindKey(String key, Command command) {
         bind("pressed " + key, command);
     }
 
-    private void bind(String keyStroke, Runnable command) {
-        inputMap.put(KeyStroke.getKeyStroke(keyStroke), keyStroke);
-        actionMap.put(keyStroke, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent event) {
-                command.run();
-            }
-        });
+    /** Associe une touche à une commande, active dès que la fenêtre du jeu a le focus. */
+    private void bind(String keyStroke, Command command) {
+        component.registerKeyboardAction(event -> command.execute(),
+                KeyStroke.getKeyStroke(keyStroke), JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     private void arrowPressed(Direction direction) {

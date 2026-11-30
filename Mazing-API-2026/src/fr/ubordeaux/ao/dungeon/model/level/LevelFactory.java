@@ -2,13 +2,13 @@ package fr.ubordeaux.ao.dungeon.model.level;
 
 import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Position;
-import fr.ubordeaux.ao.dungeon.model.ai.ChaseHeroMovement;
 import fr.ubordeaux.ao.dungeon.model.ai.MovementStrategy;
-import fr.ubordeaux.ao.dungeon.model.ai.RandomMovement;
+import fr.ubordeaux.ao.dungeon.model.entity.GameCharacter;
 import fr.ubordeaux.ao.dungeon.model.entity.Hero;
 import fr.ubordeaux.ao.dungeon.model.entity.Spider;
 import fr.ubordeaux.ao.dungeon.model.item.AttackBoost;
 import fr.ubordeaux.ao.dungeon.model.item.Chest;
+import fr.ubordeaux.ao.dungeon.model.item.DoubleBonus;
 import fr.ubordeaux.ao.dungeon.model.item.HealthBoost;
 import fr.ubordeaux.ao.dungeon.model.item.PowerUp;
 import fr.ubordeaux.ao.dungeon.model.maze.Maze;
@@ -21,16 +21,24 @@ import java.util.Random;
 import java.util.Set;
 
 /**
- * Fabrique de niveaux (pattern Factory).
+ * Fabrique de niveaux (pattern Factory Method).
  *
  * <p>Toute la construction d'un niveau est centralisée ici : génération du
- * labyrinthe, création des araignées (de plus en plus fortes), des coffres
+ * labyrinthe, création des monstres (de plus en plus forts), des coffres
  * et de la porte de sortie. Le reste du jeu n'écrit jamais
  * {@code new Spider(...)} ni {@code new Chest(...)} : pour régler la
- * difficulté, ou ajouter un nouveau monstre ou un nouveau bonus, seule cette
- * classe change.</p>
+ * difficulté, seule cette classe change.</p>
+ *
+ * <p>{@link #createSpiderMovement} est la méthode de fabrique : cette classe
+ * sait construire un niveau, mais chaque sous-classe décide du déplacement
+ * donné aux araignées.</p>
+ *
+ * <p>Pour ajouter un monstre, on écrit une sous-classe de {@link GameCharacter},
+ * on déclare sa sorte dans {@code CharacterType} et son apparence dans la vue,
+ * puis on le crée dans {@link #createMonster} : {@link Level} et le reste du
+ * jeu ne changent pas.</p>
  */
-public final class LevelFactory {
+public abstract class LevelFactory {
 
     /** Nombre de niveaux d'une partie ; le dernier contient un seul coffre. */
     public static final int LEVEL_COUNT = 3;
@@ -46,15 +54,15 @@ public final class LevelFactory {
     private static final int SPIDER_HEALTH_PER_LEVEL = 20;
     private static final int SPIDER_BASE_ATTACK = 15;
     private static final int SPIDER_ATTACK_PER_LEVEL = 9;
-    /** Longueur de chemin à partir de laquelle une araignée chasseuse repère le héros. */
-    private static final int SPIDER_DETECTION_RANGE = 6;
     private static final int HEALTH_BOOST = 30;
     private static final int ATTACK_BOOST = 10;
+    /** Un coffre sur quatre, en moyenne, contient un bonus doublé. */
+    private static final int DOUBLE_BONUS_ODDS = 4;
 
     private final Random random;
     private final MazeGenerator mazeGenerator;
 
-    public LevelFactory(Random random) {
+    protected LevelFactory(Random random) {
         this.random = random;
         this.mazeGenerator = new MazeGenerator(random);
     }
@@ -66,7 +74,7 @@ public final class LevelFactory {
      * @param hero   le héros, qui garde ses bonus d'un niveau à l'autre
      * @return le nouveau niveau
      */
-    public Level createLevel(int number, Hero hero) {
+    public final Level createLevel(int number, Hero hero) {
         Maze maze = mazeGenerator.generate(MAZE_WIDTH, MAZE_HEIGHT);
         hero.placeAt(HERO_START);
         Exit exit = new Exit(new Position(MAZE_WIDTH - 1, MAZE_HEIGHT - 1), Direction.NORTH);
@@ -77,15 +85,15 @@ public final class LevelFactory {
         for (int i = 0; i < chestCount(number); i++) {
             chests.add(new Chest(takeChestCell(maze, occupied), createPowerUp()));
         }
-        List<Spider> spiders = new ArrayList<>();
-        for (int i = 0; i < spiderCount(number); i++) {
-            spiders.add(createSpider(number, takeFreeCell(maze, occupied, false)));
+        List<GameCharacter> monsters = new ArrayList<>();
+        for (int i = 0; i < monsterCount(number); i++) {
+            monsters.add(createMonster(number, takeFreeCell(maze, occupied, false)));
         }
-        return new Level(number, maze, hero, spiders, chests, exit);
+        return new Level(number, maze, hero, monsters, chests, exit);
     }
 
     /** @return vrai si {@code number} est le dernier niveau de la partie */
-    public boolean isLastLevel(int number) {
+    public final boolean isLastLevel(int number) {
         return number >= LEVEL_COUNT;
     }
 
@@ -93,14 +101,19 @@ public final class LevelFactory {
     // Réglage de la difficulté
     // ------------------------------------------------------------------
 
-    /** Une araignée de plus à chaque niveau : 2, 3, puis 4. */
-    private int spiderCount(int levelNumber) {
+    /** Un monstre de plus à chaque niveau : 2, 3, puis 4. */
+    private int monsterCount(int levelNumber) {
         return levelNumber + 1;
     }
 
     /** Deux coffres par niveau, sauf le dernier qui n'en a qu'un. */
     private int chestCount(int levelNumber) {
         return isLastLevel(levelNumber) ? 1 : 2;
+    }
+
+    /** Choisit et crée un monstre du niveau. Il n'existe pour l'instant que des araignées. */
+    private GameCharacter createMonster(int levelNumber, Position cell) {
+        return createSpider(levelNumber, cell);
     }
 
     /** Les araignées gagnent des points de vie et des dégâts à chaque niveau. */
@@ -111,15 +124,23 @@ public final class LevelFactory {
         return new Spider(cell, health, attackPower, createSpiderMovement(levelNumber));
     }
 
-    /** Au premier niveau, les araignées errent au hasard ; ensuite, elles poursuivent le héros. */
-    private MovementStrategy createSpiderMovement(int levelNumber) {
-        MovementStrategy wander = new RandomMovement(random);
-        return levelNumber == 1 ? wander : new ChaseHeroMovement(SPIDER_DETECTION_RANGE, wander);
+    /**
+     * Méthode de fabrique : crée la façon de se déplacer d'une araignée.
+     *
+     * @param levelNumber numéro du niveau, de 1 à {@link #LEVEL_COUNT}
+     */
+    protected abstract MovementStrategy createSpiderMovement(int levelNumber);
+
+    /** @return le générateur aléatoire partagé, utile aux sous-classes */
+    protected final Random getRandom() {
+        return random;
     }
 
-    /** Un coffre contient, au hasard, des points de vie ou un bonus d'attaque. */
+    /** Un coffre contient, au hasard, des points de vie ou un bonus d'attaque, parfois doublé. */
     private PowerUp createPowerUp() {
-        return random.nextBoolean() ? new HealthBoost(HEALTH_BOOST) : new AttackBoost(ATTACK_BOOST);
+        PowerUp bonus = random.nextBoolean() ? new HealthBoost(HEALTH_BOOST) : new AttackBoost(ATTACK_BOOST);
+        boolean doubled = random.nextInt(DOUBLE_BONUS_ODDS) == 0;
+        return doubled ? new DoubleBonus(bonus) : bonus;
     }
 
     // ------------------------------------------------------------------
