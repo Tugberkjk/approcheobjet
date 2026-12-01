@@ -10,6 +10,8 @@ public enum CharacterState {
     ATTACKING,
     /** Bouclier levé : reste sur place et bloque les coups venant de face. */
     BLOCKING,
+    /** En train de courir. */
+    RUNNING,
     /** Vient d'être touché : ne peut pas agir pendant un court instant. */
     HURT,
     /** Mort : ne fait plus rien. */

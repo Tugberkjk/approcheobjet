@@ -105,7 +105,8 @@ public abstract class GameCharacter extends Subject {
         return !isMoving()
                 && (state == CharacterState.IDLE
                         || state == CharacterState.WALKING
-                        || state == CharacterState.BLOCKING);
+                        || state == CharacterState.BLOCKING
+                        || state == CharacterState.RUNNING);
     }
 
     private void updateTimers(double dt) {
@@ -123,8 +124,8 @@ public abstract class GameCharacter extends Subject {
         if (!isMoving()) {
             return;
         }
-        moveProgress = Math.min(1.0, moveProgress + speed * dt);
-        if (!isMoving() && state == CharacterState.WALKING) {
+        moveProgress = Math.min(1.0, moveProgress + movementSpeed() * dt);
+        if (!isMoving() && (state == CharacterState.WALKING || state == CharacterState.RUNNING)) {
             state = CharacterState.IDLE;
         }
     }
@@ -136,11 +137,11 @@ public abstract class GameCharacter extends Subject {
     /**
      * Commence un déplacement vers la case voisine dans la direction donnée,
      * si elle est libre. Le personnage se tourne vers cette direction dans
-     * tous les cas.
+     * tous les cas. Possibilité de courir si {@code running} est vrai : le personnage se déplace
      *
      * @return vrai si le déplacement a commencé
      */
-    protected boolean tryMove(Direction direction, Level level) {
+    protected boolean tryMove(Direction direction, Level level, boolean running) {
         turnTo(direction);
         if (!level.canEnter(position, direction)) {
             return false;
@@ -148,8 +149,12 @@ public abstract class GameCharacter extends Subject {
         previousPosition = position;
         position = position.next(direction);
         moveProgress = 0.0;
-        state = CharacterState.WALKING;
+        state = running ? CharacterState.RUNNING : CharacterState.WALKING;
         return true;
+    }
+
+    protected boolean tryMove(Direction direction, Level level) {
+        return tryMove(direction, level, false);
     }
 
     /**
@@ -188,6 +193,11 @@ public abstract class GameCharacter extends Subject {
         if (state == CharacterState.BLOCKING) {
             state = CharacterState.IDLE;
         }
+    }
+
+    /** @return la vitesse de déplacement, en cases par seconde */
+    protected double movementSpeed() {
+        return speed;
     }
 
     // ------------------------------------------------------------------

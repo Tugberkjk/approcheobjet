@@ -15,7 +15,7 @@ public final class Hero extends GameCharacter {
 
     private static final int MAX_HEALTH = 100;
     private static final int ATTACK_POWER = 20;
-    private static final double SPEED = 3.0;
+    private static final double SPEED = 2.0;
     /** Durée de l'animation CRUSADER_ATTACK de Mazing (18 images à 24 images/s). */
     private static final double ATTACK_DURATION = 0.75;
     private static final double ATTACK_COOLDOWN = 0.9;
@@ -23,6 +23,7 @@ public final class Hero extends GameCharacter {
     private Direction wantedDirection;
     private boolean attackWanted;
     private boolean blockWanted;
+    private boolean sprintWanted;
 
     public Hero(Position start) {
         super(Team.HEROES, start, MAX_HEALTH, ATTACK_POWER, SPEED, ATTACK_DURATION, ATTACK_COOLDOWN);
@@ -50,6 +51,16 @@ public final class Hero extends GameCharacter {
     /** @param blocking vrai tant que le joueur maintient la touche du bouclier */
     public void setBlocking(boolean blocking) {
         blockWanted = blocking;
+    }
+
+    /** @param sprinting vrai tant que le joueur maintient la touche du sprint */
+    public void setSprinting(boolean sprinting) {
+        sprintWanted = sprinting;
+    }
+
+    @Override
+    protected double movementSpeed() {
+        return getState() == CharacterState.RUNNING ? 2.0 * super.movementSpeed() : super.movementSpeed();
     }
 
     /**
@@ -80,7 +91,7 @@ public final class Hero extends GameCharacter {
             return;
         }
         if (wantedDirection != null) {
-            tryMove(wantedDirection, level);
+            tryMove(wantedDirection, level, sprintWanted);
         }
     }
 }

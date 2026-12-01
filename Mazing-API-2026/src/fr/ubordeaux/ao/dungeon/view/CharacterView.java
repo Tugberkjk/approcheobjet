@@ -23,6 +23,7 @@ final class CharacterView implements Observer, SceneElement {
     private static final double NORMAL_ANIMATION_SPEED = 1.0;
     /** Le bouclier se lève deux fois plus vite que l'animation d'origine, pour être réactif. */
     private static final double SHIELD_ANIMATION_SPEED = 2.0;
+    private static final double RUNNING_ANIMATION_SPEED = 1.2;
 
     private final GameCharacter character;
     private final CharacterLook look;
@@ -66,7 +67,7 @@ final class CharacterView implements Observer, SceneElement {
             entity.setSprite(sprite);
         }
         // La vitesse est conservée d'une animation à l'autre : on la fixe à chaque changement.
-        entity.setAnimationSpeed(state == CharacterState.BLOCKING ? SHIELD_ANIMATION_SPEED : NORMAL_ANIMATION_SPEED);
+        entity.setAnimationSpeed(state == CharacterState.BLOCKING ? SHIELD_ANIMATION_SPEED : state == CharacterState.RUNNING ? RUNNING_ANIMATION_SPEED : NORMAL_ANIMATION_SPEED);
         entity.setAnimationPaused(false);
         sounds.stateChanged(state);
     }
@@ -75,7 +76,7 @@ final class CharacterView implements Observer, SceneElement {
     private void onNewFrame(int frame) {
         if (shouldFreezeOn(frame)) {
             entity.setAnimationPaused(true);
-        } else if (shownState == CharacterState.WALKING
+        } else if ((shownState == CharacterState.WALKING || shownState == CharacterState.RUNNING)
                 && (frame == FIRST_STEP_FRAME || frame == SECOND_STEP_FRAME)) {
             sounds.footstep();
         }

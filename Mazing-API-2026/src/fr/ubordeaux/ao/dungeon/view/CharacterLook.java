@@ -13,6 +13,7 @@ record CharacterLook(AnimatedOrientedSprite idle,
                      AnimatedOrientedSprite walk,
                      AnimatedOrientedSprite attack,
                      AnimatedOrientedSprite block,
+                     AnimatedOrientedSprite run,
                      AnimatedOrientedSprite hurt,
                      AnimatedOrientedSprite death) {
 
@@ -21,6 +22,7 @@ record CharacterLook(AnimatedOrientedSprite idle,
             AnimatedSprites.CRUSADER_WALK,
             AnimatedSprites.CRUSADER_ATTACK,
             AnimatedSprites.CRUSADER_BLOCK,
+            AnimatedSprites.CRUSADER_RUN,
             AnimatedSprites.CRUSADER_HIT,
             AnimatedSprites.CRUSADER_DEATH);
 
@@ -32,6 +34,7 @@ record CharacterLook(AnimatedOrientedSprite idle,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_ATTACK,
+            AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_WALK,
             AnimatedSprites.SPIDER_DEATH);
@@ -51,6 +54,7 @@ record CharacterLook(AnimatedOrientedSprite idle,
             case WALKING -> walk;
             case ATTACKING -> attack;
             case BLOCKING -> block;
+            case RUNNING -> run;
             case HURT -> hurt;
             case DEAD -> death;
         };

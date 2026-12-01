@@ -81,6 +81,13 @@ public final class Game extends Subject {
         }
     }
 
+    /** @param sprinting vrai pour activer le sprint du héros, faux pour le désactiver */
+    public void setHeroSprinting(boolean sprinting) {
+        if (status == GameStatus.PLAYING) {
+            hero.setSprinting(sprinting);
+        }
+    }
+
     /** Le héros ouvre le coffre qui se trouve devant lui, s'il y en a un. */
     public void heroInteract() {
         if (status != GameStatus.PLAYING) {
@@ -133,6 +140,7 @@ public final class Game extends Subject {
         status = result;
         hero.setWantedDirection(null);
         hero.setBlocking(false);
+        hero.setSprinting(false);
         showMessage(text);
     }
 

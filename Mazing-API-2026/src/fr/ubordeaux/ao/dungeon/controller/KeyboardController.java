@@ -5,6 +5,7 @@ import fr.ubordeaux.ao.dungeon.controller.command.Command;
 import fr.ubordeaux.ao.dungeon.controller.command.InteractCommand;
 import fr.ubordeaux.ao.dungeon.controller.command.RestartCommand;
 import fr.ubordeaux.ao.dungeon.controller.command.ShieldCommand;
+import fr.ubordeaux.ao.dungeon.controller.command.SprintCommand;
 import fr.ubordeaux.ao.dungeon.model.Direction;
 import fr.ubordeaux.ao.dungeon.model.Game;
 
@@ -43,6 +44,7 @@ public final class KeyboardController {
         bindArrow("LEFT", Direction.WEST);
         bindKey("SPACE", new AttackCommand(game));
         bindHeldKey("B", new ShieldCommand(game, true), new ShieldCommand(game, false));
+        bindHeldKey("S", new SprintCommand(game, true), new SprintCommand(game, false));
         bindKey("E", new InteractCommand(game));
         bindKey("R", new RestartCommand(game));
     }

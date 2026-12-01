@@ -19,7 +19,8 @@ import javax.swing.JPanel;
 final class Hud implements Observer {
 
     private static final String CONTROLS = "Arrows: move   Left click or Space: attack"
-            + "   Hold B: shield   E: open chest   R: restart";
+            + "   Hold B: shield   E: open chest   R: restart"
+            + "   Hold S: sprint";
 
     private final Game game;
     private final JPanel panel = new JPanel();
