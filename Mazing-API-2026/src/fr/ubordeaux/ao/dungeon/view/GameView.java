@@ -107,8 +107,9 @@ public final class GameView implements Observer {
         elements.clear();
         scene.clearRenderables();
 
-        addFloor(level.getMaze());
-        addWalls(level.getMaze(), level.getExit());
+        LevelTheme theme = LevelTheme.forLevel(level.getNumber());
+        addFloor(level.getMaze(), theme);
+        addWalls(level.getMaze(), level.getExit(), theme);
         addElement(new ExitView(level.getExit()));
         for (Chest chest : level.getChests()) {
             addElement(new ChestView(chest));
@@ -131,9 +132,9 @@ public final class GameView implements Observer {
         scene.addRenderable(element.renderable());
     }
 
-    private void addFloor(Maze maze) {
+    private void addFloor(Maze maze, LevelTheme theme) {
         for (Position cell : maze.cells()) {
-            scene.addRenderable(new FloorTile(IsometricSprites.STONE, Orientation.NORTH, cell.x(), cell.y(), 0));
+            scene.addRenderable(new FloorTile(theme.floorAt(cell), Orientation.NORTH, cell.x(), cell.y(), 0));
         }
     }
 
@@ -142,11 +143,11 @@ public final class GameView implements Observer {
      * sépare deux cases : il n'est dessiné qu'une fois, depuis la case dont il
      * est le bord nord ou est.
      */
-    private void addWalls(Maze maze, Exit exit) {
+    private void addWalls(Maze maze, Exit exit, LevelTheme theme) {
         for (Position cell : maze.cells()) {
             for (Direction side : Direction.values()) {
                 if (hasWallToDraw(maze, cell, side) && !isExitSide(exit, cell, side)) {
-                    scene.addRenderable(new OccludingEntity(wallSprite(maze, cell, side),
+                    scene.addRenderable(new OccludingEntity(wallSprite(maze, cell, side, theme),
                             Orientations.of(side), cell.x(), cell.y(), 0));
                 }
             }
@@ -164,11 +165,11 @@ public final class GameView implements Observer {
      * Seuls les murs extérieurs du fond (bords nord et ouest) sont hauts : tous
      * les autres sont bas, pour ne pas cacher les personnages et les coffres.
      */
-    private static Sprite wallSprite(Maze maze, Position cell, Direction side) {
+    private static Sprite wallSprite(Maze maze, Position cell, Direction side, LevelTheme theme) {
         boolean background = side == Direction.NORTH || side == Direction.WEST;
         return background && isOnBorder(maze, cell, side)
-                ? IsometricSprites.STONE_WALL
-                : IsometricSprites.STONE_WALL_HALF;
+                ? theme.outerWallAt(cell)
+                : theme.innerWall();
     }
 
     private static boolean isOnBorder(Maze maze, Position cell, Direction side) {

@@ -1,0 +1,21 @@
+# Fichiers compilés Java et dossiers de build
+out/
+*.class
+
+# Fichiers temporaires générés par run.bat
+sources.txt
+
+# Sauvegardes locales (ex. mazing.jar.orig)
+*.orig
+*.bak
+
+# Journaux et crash dumps JVM
+*.log
+hs_err_pid*
+
+# Fichiers système / éditeurs
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.iml
