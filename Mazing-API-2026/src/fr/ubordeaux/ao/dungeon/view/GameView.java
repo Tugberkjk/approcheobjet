@@ -109,11 +109,12 @@ public final class GameView implements Observer {
 
         LevelTheme theme = LevelTheme.forLevel(level.getNumber());
         addFloor(level.getMaze(), theme);
-        addWalls(level.getMaze(), level.getExit(), theme);
-        addElement(new ExitView(level.getExit()));
-        for (Chest chest : level.getChests()) {
-            addElement(new ChestView(chest));
+        addWalls(level.getMaze(), level.getExit(), theme,List.of(Direction.NORTH,Direction.WEST));
+        for(Chest chest : level.getChests()){
+            addElement(new ChestView(chest,openSide(level.getMaze(), chest.getPosition())));
         }
+        addWalls(level.getMaze(), level.getExit(), theme,List.of(Direction.EAST,Direction.SOUTH));
+        addElement(new ExitView(level.getExit()));
         addCharacter(level.getHero(), heroSounds);
         for (GameCharacter monster : level.getMonsters()) {
             addCharacter(monster, SoundEffects.silent());
@@ -132,6 +133,15 @@ public final class GameView implements Observer {
         scene.addRenderable(element.renderable());
     }
 
+    private static Direction openSide(Maze maze, Position cell){
+        for (Direction side : Direction.values()){
+            if (maze.canMove(cell,side)){
+                return side;
+            }
+        }
+        return Direction.SOUTH;
+    }
+
     private void addFloor(Maze maze, LevelTheme theme) {
         for (Position cell : maze.cells()) {
             scene.addRenderable(new FloorTile(theme.floorAt(cell), Orientation.NORTH, cell.x(), cell.y(), 0));
@@ -143,9 +153,9 @@ public final class GameView implements Observer {
      * sépare deux cases : il n'est dessiné qu'une fois, depuis la case dont il
      * est le bord nord ou est.
      */
-    private void addWalls(Maze maze, Exit exit, LevelTheme theme) {
+    private void addWalls(Maze maze, Exit exit, LevelTheme theme,List <Direction> sides) {
         for (Position cell : maze.cells()) {
-            for (Direction side : Direction.values()) {
+            for (Direction side : sides) {
                 if (hasWallToDraw(maze, cell, side) && !isExitSide(exit, cell, side)) {
                     scene.addRenderable(new OccludingEntity(wallSprite(maze, cell, side, theme),
                             Orientations.of(side), cell.x(), cell.y(), 0));

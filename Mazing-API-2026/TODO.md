@@ -21,6 +21,17 @@ Kodun dosya dosya açıklaması: [ACIKLAMA.md](ACIKLAMA.md).
   - **Yapay zekâ beyanı:** kod Claude (https://claude.ai) yardımıyla yazıldı — konu metnine göre belirtilmezse kopya sayılıyor
 - [ ] Zip: `src/` + `run.sh` + `run.bat` (`out/`, `lib/` **olmadan**) → Moodle, **Salı 1 Aralık 12:00'den önce**
 
+## Sonra yapılacak: oklar için MoveCommand
+
+Hoca `KeyboardController.arrowPressed` için "daha temiz olabilirdi" dedi. Geçici kopyada denendi: derleniyor, 200 rastgele oyunda oynanış aynı.
+
+- [ ] Yeni sınıf `controller/command/MoveCommand.java` (`Game game`, `Direction direction`, `boolean pressed`): `execute()` içinde basıldıysa `game.startMoving(direction)`, bırakıldıysa `game.stopMoving(direction)`
+- [ ] `KeyboardController`: `pressedArrows`, `arrowPressed`, `arrowReleased`, `lastPressedArrow` silinecek; `bindArrow` iki `MoveCommand` ile `bindHeldKey` çağıracak
+- [ ] `Game`: `setHeroDirection` yerine `startMoving` (sadece PLAYING iken) ve `stopMoving`; `finish()` içinde `hero.stopMoving()`
+- [ ] `Hero`: `wantedDirection` yerine `List<Direction> wantedDirections`; aynı yön tekrar gelirse yok say; `act()` listenin sonundaki yönü kullanır
+- [ ] Dikkat: sadece `setHeroDirection`'ı `if`'in içine almak yetmez, ok basılıyken R'ye basınca kahraman yürümez
+- [ ] (ayrı konu) `GameCharacter.update` ve `Level.update`: `notifyObservers()` yalnızca bir şey değişince çağrılsın
+
 ## İsteğe bağlı (vakit kalırsa)
 
 - Yeni bir güçlendirme (ör. `MaxHealthBoost`): `PowerUp`'ı uygulayan bir sınıf + `LevelFactory.createPowerUp`'ta bir satır — sözlüde "genişletilebilirlik" örneği olarak gösterilebilir
