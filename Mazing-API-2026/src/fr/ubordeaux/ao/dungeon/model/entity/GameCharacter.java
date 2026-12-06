@@ -137,8 +137,14 @@ public abstract class GameCharacter extends Subject {
     /**
      * Commence un déplacement vers la case voisine dans la direction donnée,
      * si elle est libre. Le personnage se tourne vers cette direction dans
-     * tous les cas. Possibilité de courir si {@code running} est vrai : le personnage se déplace
+     * tous les cas.
      *
+     * @param direction direction du déplacement
+     * @param level     le niveau dans lequel se trouve le personnage
+     * @param running   vrai pour courir : le personnage passe dans l'état
+     *                  {@link CharacterState#RUNNING} au lieu de
+     *                  {@link CharacterState#WALKING} (une sous-classe peut alors
+     *                  aller plus vite en redéfinissant {@link #movementSpeed()})
      * @return vrai si le déplacement a commencé
      */
     protected boolean tryMove(Direction direction, Level level, boolean running) {
@@ -153,6 +159,11 @@ public abstract class GameCharacter extends Subject {
         return true;
     }
 
+    /**
+     * Commence un déplacement en marchant (voir {@link #tryMove(Direction, Level, boolean)}).
+     *
+     * @return vrai si le déplacement a commencé
+     */
     protected boolean tryMove(Direction direction, Level level) {
         return tryMove(direction, level, false);
     }

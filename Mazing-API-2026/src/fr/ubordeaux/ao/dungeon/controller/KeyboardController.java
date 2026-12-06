@@ -17,12 +17,11 @@ import java.util.List;
 /**
  * Transmet les touches du clavier au modèle.
  *
- * <p>Touches : flèches pour se déplacer, Espace pour frapper, B (maintenu)
- * pour lever le bouclier, E pour ouvrir un coffre, R pour recommencer la
- * partie. En vue isométrique, chaque flèche
- * suit une diagonale de l'écran : Haut = nord (haut-droite),
- * Droite = est (bas-droite), Bas = sud (bas-gauche), Gauche = ouest
- * (haut-gauche).</p>
+ * <p>Touches : flèches pour se déplacer, Espace pour frapper, B (maintenue)
+ * pour lever le bouclier, S (maintenue) pour courir, E pour ouvrir un coffre,
+ * R pour recommencer la partie. En vue isométrique, chaque flèche suit une
+ * diagonale de l'écran : Haut = nord (haut-droite), Droite = est
+ * (bas-droite), Bas = sud (bas-gauche), Gauche = ouest (haut-gauche).</p>
  */
 public final class KeyboardController {
 

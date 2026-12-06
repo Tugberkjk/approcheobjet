@@ -8,6 +8,7 @@ public final class SprintCommand implements Command {
     private final Game game;
     private final boolean sprinting;
 
+    /** @param sprinting vrai pour se mettre à courir, faux pour revenir à la marche */
     public SprintCommand(Game game, boolean sprinting) {
         this.game = game;
         this.sprinting = sprinting;

@@ -109,6 +109,10 @@ public final class GameView implements Observer {
 
         LevelTheme theme = LevelTheme.forLevel(level.getNumber());
         addFloor(level.getMaze(), theme);
+        // Mazing trie les éléments par diagonale de la grille et, à égalité, garde leur ordre d'ajout.
+        // Les murs du fond de chaque case (nord, ouest) sont donc ajoutés avant les coffres et ceux de
+        // devant (est, sud) après : un coffre passe devant le mur situé derrière lui et derrière le
+        // mur situé devant lui.
         addWalls(level.getMaze(), level.getExit(), theme,List.of(Direction.NORTH,Direction.WEST));
         for(Chest chest : level.getChests()){
             addElement(new ChestView(chest,openSide(level.getMaze(), chest.getPosition())));
@@ -133,6 +137,10 @@ public final class GameView implements Observer {
         scene.addRenderable(element.renderable());
     }
 
+    /**
+     * @return le premier côté de la case qui donne sur un passage (le seul pour un
+     *         cul-de-sac, où sont posés les coffres), ou le sud si la case est fermée
+     */
     private static Direction openSide(Maze maze, Position cell){
         for (Direction side : Direction.values()){
             if (maze.canMove(cell,side)){
@@ -149,9 +157,11 @@ public final class GameView implements Observer {
     }
 
     /**
-     * Dessine un mur sur chaque bord de case sans passage. Un mur intérieur
-     * sépare deux cases : il n'est dessiné qu'une fois, depuis la case dont il
-     * est le bord nord ou est.
+     * Dessine un mur sur chaque bord de case sans passage, pour les côtés
+     * donnés. Un mur intérieur sépare deux cases : il n'est dessiné qu'une
+     * fois, depuis la case dont il est le bord nord ou est.
+     *
+     * @param sides les côtés de case à traiter (voir l'ordre d'ajout dans {@link #showLevel(Level)})
      */
     private void addWalls(Maze maze, Exit exit, LevelTheme theme,List <Direction> sides) {
         for (Position cell : maze.cells()) {

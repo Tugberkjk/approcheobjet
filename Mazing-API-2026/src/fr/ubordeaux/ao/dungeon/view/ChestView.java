@@ -14,8 +14,14 @@ final class ChestView implements Observer, SceneElement {
     private final Chest chest;
     private final Entity entity;
 
+    /**
+     * @param chest  le coffre à afficher
+     * @param facing le côté de la case par lequel on y entre : le coffre est tourné vers ce côté
+     */
     ChestView(Chest chest, Direction facing) {
         this.chest = chest;
+        // Le sprite de coffre de Mazing est affiché à 130 % de sa taille (1.3) et décalé
+        // verticalement de 28 pixels de l'image source (-28) pour se placer dans sa case.
         this.entity = new Entity(currentSprite(), Orientations.of(facing),
                 chest.getPosition().x(), chest.getPosition().y(), 0, 1.3);
         entity.setRenderOffset(0, -28);

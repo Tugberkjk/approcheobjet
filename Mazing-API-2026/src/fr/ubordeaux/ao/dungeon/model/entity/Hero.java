@@ -58,6 +58,7 @@ public final class Hero extends GameCharacter {
         sprintWanted = sprinting;
     }
 
+    /** @return la vitesse de marche, doublée quand le héros court (touche S maintenue) */
     @Override
     protected double movementSpeed() {
         return getState() == CharacterState.RUNNING ? 2.0 * super.movementSpeed() : super.movementSpeed();

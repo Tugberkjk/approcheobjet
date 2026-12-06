@@ -20,9 +20,11 @@ final class CharacterView implements Observer, SceneElement {
     private static final int SECOND_STEP_FRAME = 7;
     /** Image de l'animation CRUSADER_BLOCK où le bouclier est complètement levé. */
     private static final int SHIELD_RAISED_FRAME = 7;
+    /** Vitesse d'origine des animations de Mazing. */
     private static final double NORMAL_ANIMATION_SPEED = 1.0;
     /** Le bouclier se lève deux fois plus vite que l'animation d'origine, pour être réactif. */
     private static final double SHIELD_ANIMATION_SPEED = 2.0;
+    /** L'animation de course est jouée un peu plus vite que la vitesse d'origine. */
     private static final double RUNNING_ANIMATION_SPEED = 1.2;
 
     private final GameCharacter character;
