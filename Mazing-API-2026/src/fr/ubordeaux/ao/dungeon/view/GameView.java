@@ -58,6 +58,8 @@ public final class GameView implements Observer {
         root.add(scene.getPanel());
         root.add(hud.component());
         game.addObserver(this);
+        // Libère les ressources audio quand le programme s'arrête : fermeture de la fenêtre
+        Runtime.getRuntime().addShutdownHook(new Thread(heroSounds::close));
     }
 
     /** @return le composant Swing qui contient tout le jeu (et reçoit le clavier) */

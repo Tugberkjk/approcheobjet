@@ -8,8 +8,11 @@ import fr.ubordeaux.ao.mazing.view.sound.FootstepSound;
 /**
  * Effets sonores du héros, synthétisés par Mazing. Si la machine n'a pas de
  * sortie audio utilisable, le jeu continue simplement sans son.
+ *
+ * <p>Comme le demande le guide de Mazing, les ressources audio sont libérées
+ * par {@link #close()} à la fermeture du jeu.</p>
  */
-final class SoundEffects {
+final class SoundEffects implements AutoCloseable {
 
     private final FootstepSound footsteps;
     private final CrusaderCombatSounds combat;
@@ -61,6 +64,20 @@ final class SoundEffects {
     void shieldBlock() {
         if (shield != null) {
             shield.playShieldBlock();
+        }
+    }
+
+    /** Libère les ressources audio de Mazing ; aucun son ne doit être joué ensuite. */
+    @Override
+    public void close() {
+        if (footsteps != null) {
+            footsteps.close();
+        }
+        if (combat != null) {
+            combat.close();
+        }
+        if (shield != null) {
+            shield.close();
         }
     }
 }
